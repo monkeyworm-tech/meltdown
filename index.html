@@ -30,7 +30,8 @@
             width: 100%;             
             height: 100%;             
             border: none;             
-            display: block;         }     
+            display: block;         
+        }     
     </style> 
 </head> 
 <body id="run_IFRAME_HTML">     
@@ -45,9 +46,16 @@
             frame_game.setAttribute('scrolling', 'no');             
             frame_game.setAttribute('class', 'iframe-default');             
             frame_game.setAttribute('allowfullscreen', 'true');             
-            frame_game.setAttribute('allow', 'storage-access; autoplay; gamepad');
-            frame_game.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock');
-            frame_game.setAttribute('src', 'https://lolygames.github.io/gd-melt/');                          
+            frame_game.setAttribute('allow', 'storage-access; autoplay; gamepad; local-fonts-migration');
+            frame_game.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock allow-storage-access-by-user-activation');
+            
+            // Restore last known saved path if available, otherwise use default source
+            let targetSrc = 'https://lolygames.github.io/gd-melt/';
+            const savedPath = localStorage.getItem('gd_meltdown_pwa_last_path');
+            if (savedPath) {
+                targetSrc = savedPath;
+            }
+            frame_game.setAttribute('src', targetSrc);                          
             document.body.append(frame_game);             
             frame_game.focus();             
             fetch("/count.ajax?id=5").catch(() => {});         
@@ -61,7 +69,32 @@
                     .then(reg => console.log('Service Worker registered:', reg.scope))                     
                     .catch(err => console.error('Service Worker registration failed:', err));             
             }         
-        });     
+        });
+
+        // --- iOS PWA State & Session Preservation Handlers ---
+        window.addEventListener('pagehide', (event) => {
+            const frame_game = document.getElementById('iframehtml5');
+            if (frame_game) {
+                try {
+                    localStorage.setItem('gd_meltdown_pwa_last_path', frame_game.contentWindow.location.href);
+                } catch (e) {
+                    localStorage.setItem('gd_meltdown_pwa_last_path', frame_game.src);
+                }
+            }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                const frame_game = document.getElementById('iframehtml5');
+                if (frame_game) {
+                    try {
+                        localStorage.setItem('gd_meltdown_pwa_last_path', frame_game.contentWindow.location.href);
+                    } catch (e) {
+                        // Handled safely under cross-origin security rules
+                    }
+                }
+            }
+        });
     </script> 
 </body> 
 </html>
